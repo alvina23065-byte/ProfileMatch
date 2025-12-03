@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProfileMatch - University Admission Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2332 0%, #2c3e50 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #64b5f6;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #90caf9;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #90caf9;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #42a5f5;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #64b5f6;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        select option {
+            background: #1a2332;
+            color: #fff;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #1976d2 0%, #42a5f5 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(25, 118, 210, 0.4);
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .score-display {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .score-number {
+            font-size: 4em;
+            font-weight: bold;
+            color: #64b5f6;
+        }
+
+        .category {
+            font-size: 1.5em;
+            margin-top: 10px;
+        }
+
+        .high-chance { color: #66bb6a; }
+        .moderate-chance { color: #ffa726; }
+        .low-chance { color: #ef5350; }
+        .very-low-chance { color: #d32f2f; }
+
+        .suggestions {
+            background: rgba(239, 83, 80, 0.1);
+            border-left: 4px solid #ef5350;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .suggestions h3 {
+            color: #ef5350;
+            margin-bottom: 15px;
+        }
+
+        .suggestions ul {
+            list-style-position: inside;
+            line-height: 1.8;
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, #43a047 0%, #66bb6a 100%);
+            margin-top: 15px;
+        }
+
+        .export-btn:hover {
+            box-shadow: 0 5px 20px rgba(67, 160, 71, 0.4);
+        }
+
+        #otherUnivInput, #otherSatInput {
+            margin-top: 10px;
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ProfileMatch</h1>
+        <p class="subtitle">Framework for Assessing Admission Chances</p>
+
+        <form id="profileForm">
+            <div class="form-group">
+                <label>Nama Student</label>
+                <input type="text" id="studentName" required>
+            </div>
+
+            <div class="two-column">
+                <div class="form-group">
+                    <label>Negara Tujuan</label>
+                    <select id="country" required>
+                        <option value="">Pilih Negara</option>
+                        <option value="AS">Amerika Serikat</option>
+                        <option value="Canada">Canada</option>
+                        <option value="UK">United Kingdom</option>
+                        <option value="Korea">Korea (KAIST/POSTECH)</option>
+                        <option value="Jepang">Jepang (Kyoto/UTokyo)</option>
+                        <option value="Australia">Australia</option>
+                        <option value="Singapore">Singapore</option>
+                        <option value="Malaysia">Malaysia</option>
+                        <option value="Taiwan">Taiwan</option>
+                        <option value="New Zealand">New Zealand</option>
+                        <option value="Turkey">Turkey</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Universitas Tujuan</label>
+                    <select id="university" required>
+                        <option value="">Pilih Negara Terlebih Dahulu</option>
+                    </select>
+                    <input type="text" id="otherUnivInput" placeholder="Masukkan nama universitas">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>SAT Score Student</label>
+                <input type="number" id="satScore" min="400" max="1600" required>
+            </div>
+
+            <div class="form-group">
+                <label>Target SAT Score (Avg Accepted)</label>
+                <select id="targetSat">
+                    <option value="">Pilih dari daftar atau masukkan manual</option>
+                </select>
+                <input type="number" id="otherSatInput" placeholder="Atau masukkan target SAT manual" min="400" max="1600">
+            </div>
+
+            <div class="two-column">
+                <div class="form-group">
+                    <label>School Report / GPA (0-100)</label>
+                    <input type="number" id="schoolReport" min="0" max="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label>IELTS / TOEFL Band</label>
+                    <input type="number" id="ielts" step="0.5" min="4.0" max="9.0" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Extracurricular / Leadership</label>
+                <select id="extracurricular" required>
+                    <option value="">Pilih Level</option>
+                    <option value="100">International - Publikasi, Kejuaran Besar</option>
+                    <option value="85">Regional/National - Posisi Kepemimpinan</option>
+                    <option value="60">Aktif Moderat - Anggota Aktif, Panitia</option>
+                    <option value="35">Tidak Ada / Minim</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Kualitas Essay / Motivation Letter</label>
+                <select id="essay" required>
+                    <option value="">Pilih Kualitas</option>
+                    <option value="100">Outstanding - Unik, Riset Fit Jelas</option>
+                    <option value="80">Strong - Alur Jelas, Motivasi Kuat</option>
+                    <option value="65">Average - Cukup Jelas, Kurang Mendalam</option>
+                    <option value="50">Lemah / Generik</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Special Achievement</label>
+                <select id="achievement" required>
+                    <option value="">Pilih Level Pencapaian</option>
+                    <option value="100">International - Olimpiade Internasional, Publikasi Q1</option>
+                    <option value="90">Asia Level - Medali Olimpiade Asia, Finalis Asia</option>
+                    <option value="80">National - Medali OSN, Juara Kompetisi Nasional</option>
+                    <option value="50">Provinsi - Juara Lomba Provinsi/Kota</option>
+                    <option value="60">Internal - Ketua OSIS, Proyek Inovasi Sekolah</option>
+                    <option value="40">Tidak Ada / Umum</option>
+                </select>
+            </div>
+
+            <button type="submit">Hitung Peluang</button>
+        </form>
+
+        <div class="result" id="result">
+            <div class="score-display">
+                <div class="score-number" id="scoreNumber">0</div>
+                <div class="category" id="category"></div>
+                <div style="margin-top: 10px; color: #90caf9;" id="percentage"></div>
+            </div>
+
+            <div id="suggestions"></div>
+
+            <button class="export-btn" onclick="exportToExcel()">Export ke Excel</button>
+        </div>
+    </div>
+
+    <script>
+        const universities = {
+            "Singapore": [
+                {name: "National University of Singapore (NUS)", sat: "1400"},
+                {name: "Nanyang Technological University (NTU)", sat: "1300"},
+                {name: "Singapore Management University (SMU)", sat: "1350"},
+                {name: "Singapore University of Technology and Design (SUTD)", sat: "1300"},
+                {name: "Singapore Institute of Technology (SIT)", sat: "1250"},
+                {name: "Other", sat: ""}
+            ],
+            "AS": [
+                {name: "Harvard University", sat: "1537"},
+                {name: "Stanford University", sat: "1540"},
+                {name: "MIT", sat: "1550"},
+                {name: "Yale University", sat: "1530"},
+                {name: "Princeton University", sat: "1535"},
+                {name: "Columbia University", sat: "1530"},
+                {name: "Brown University", sat: "1520"},
+                {name: "University of Pennsylvania", sat: "1530"},
+                {name: "Cornell University", sat: "1535"},
+                {name: "UCLA", sat: "1400"},
+                {name: "University of Michigan - Ann Arbor", sat: "1490"},
+                {name: "University of Virginia (UVA)", sat: "1475"},
+                {name: "University of North Carolina - Chapel Hill", sat: "1465"},
+                {name: "Georgia Tech", sat: "1510"},
+                {name: "University of Florida (UF)", sat: "1455"},
+                {name: "Caltech", sat: "1560"},
+                {name: "Carnegie Mellon University (CMU)", sat: "1535"},
+                {name: "Purdue University", sat: "1350"},
+                {name: "Williams College", sat: "1515"},
+                {name: "Amherst College", sat: "1525"},
+                {name: "Pomona College", sat: "1515"},
+                {name: "Swarthmore College", sat: "1525"},
+                {name: "Middlebury College", sat: "1500"},
+                {name: "Other", sat: ""}
+            ],
+            "Canada": [
+                {name: "University of Toronto (U of T)", sat: "1500"},
+                {name: "University of British Columbia (UBC)", sat: "1500"},
+                {name: "McGill University", sat: "1405"},
+                {name: "University of Waterloo", sat: "1505"},
+                {name: "McMaster University", sat: "1200"},
+                {name: "Other", sat: ""}
+            ],
+            "Australia": [
+                {name: "University of New South Wales (UNSW)", sat: "1370"},
+                {name: "University of Melbourne", sat: "1390"},
+                {name: "Australian National University", sat: "1425"},
+                {name: "Monash University", sat: "1225"},
+                {name: "University of Sydney", sat: "1270"},
+                {name: "Other", sat: ""}
+            ],
+            "Taiwan": [
+                {name: "National Taiwan University", sat: "1250"},
+                {name: "National Tsing Hua University", sat: "1250"},
+                {name: "National Cheng Kung University", sat: "1250"},
+                {name: "Other", sat: ""}
+            ],
+            "New Zealand": [
+                {name: "University of Auckland", sat: "1150"},
+                {name: "University of Otago", sat: "1210"},
+                {name: "Other", sat: ""}
+            ],
+            "Turkey": [
+                {name: "Sabancı University", sat: "1100"},
+                {name: "Boğaziçi University", sat: "1300"},
+                {name: "Sivas Science and Technology University", sat: "1000"},
+                {name: "Ufuk University", sat: "1000"},
+                {name: "Ankara Yıldırım Beyazıt University", sat: "1120"},
+                {name: "Other", sat: ""}
+            ],
+            "Malaysia": [
+                {name: "Universitas Southampton Malaysia", sat: "1100"},
+                {name: "Universitas Malaya", sat: "1100"},
+                {name: "Other", sat: ""}
+            ],
+            "UK": [
+                {name: "Oxford University", sat: "1500"},
+                {name: "Cambridge University", sat: "1500"},
+                {name: "Imperial College London", sat: "1480"},
+                {name: "London School of Economics (LSE)", sat: "1450"},
+                {name: "University College London (UCL)", sat: "1450"},
+                {name: "Other", sat: ""}
+            ],
+            "Korea": [
+                {name: "KAIST", sat: "1450"},
+                {name: "POSTECH", sat: "1450"},
+                {name: "Seoul National University", sat: "1450"},
+                {name: "Other", sat: ""}
+            ],
+            "Jepang": [
+                {name: "University of Tokyo", sat: "1450"},
+                {name: "Kyoto University", sat: "1450"},
+                {name: "Osaka University", sat: "1400"},
+                {name: "Other", sat: ""}
+            ]
+        };
+
+        const countryWeights = {
+            "AS": {sat: 0.25, school: 0.20, extra: 0.20, ielts: 0.10, essay: 0.10, achievement: 0.15},
+            "Canada": {sat: 0.15, school: 0.35, extra: 0.15, ielts: 0.10, essay: 0.05, achievement: 0.20},
+            "UK": {sat: 0.30, school: 0.35, extra: 0.10, ielts: 0.10, essay: 0.10, achievement: 0.05},
+            "Korea": {sat: 0.35, school: 0.30, extra: 0.10, ielts: 0.05, essay: 0.10, achievement: 0.10},
+            "Jepang": {sat: 0.30, school: 0.30, extra: 0.10, ielts: 0.10, essay: 0.10, achievement: 0.10},
+            "Australia": {sat: 0.30, school: 0.35, extra: 0.10, ielts: 0.10, essay: 0.10, achievement: 0.05},
+            "Singapore": {sat: 0.25, school: 0.30, extra: 0.15, ielts: 0.10, essay: 0.10, achievement: 0.10},
+            "Malaysia": {sat: 0.20, school: 0.35, extra: 0.15, ielts: 0.10, essay: 0.10, achievement: 0.10},
+            "Taiwan": {sat: 0.25, school: 0.30, extra: 0.15, ielts: 0.10, essay: 0.10, achievement: 0.10},
+            "New Zealand": {sat: 0.25, school: 0.30, extra: 0.15, ielts: 0.10, essay: 0.10, achievement: 0.10},
+            "Turkey": {sat: 0.25, school: 0.30, extra: 0.15, ielts: 0.10, essay: 0.10, achievement: 0.10}
+        };
+
+        let lastResult = null;
+
+        document.getElementById('country').addEventListener('change', function() {
+            const country = this.value;
+            const univSelect = document.getElementById('university');
+            const targetSatSelect = document.getElementById('targetSat');
+            
+            univSelect.innerHTML = '<option value="">Pilih Universitas</option>';
+            targetSatSelect.innerHTML = '<option value="">Pilih dari daftar atau masukkan manual</option>';
+            
+            if (country && universities[country]) {
+                universities[country].forEach(univ => {
+                    const option = document.createElement('option');
+                    option.value = univ.name;
+                    option.textContent = univ.name;
+                    option.dataset.sat = univ.sat;
+                    univSelect.appendChild(option);
+                });
+            }
+        });
+
+        document.getElementById('university').addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const otherInput = document.getElementById('otherUnivInput');
+            const targetSatSelect = document.getElementById('targetSat');
+            const otherSatInput = document.getElementById('otherSatInput');
+            
+            if (this.value === 'Other') {
+                otherInput.style.display = 'block';
+                otherInput.required = true;
+                targetSatSelect.value = '';
+                targetSatSelect.disabled = true;
+                otherSatInput.style.display = 'block';
+                otherSatInput.required = true;
+            } else {
+                otherInput.style.display = 'none';
+                otherInput.required = false;
+                targetSatSelect.disabled = false;
+                otherSatInput.style.display = 'none';
+                otherSatInput.required = false;
+                
+                const satScore = selectedOption.dataset.sat;
+                if (satScore) {
+                    targetSatSelect.innerHTML = `<option value="${satScore}" selected>${satScore}</option>`;
+                }
+            }
+        });
+
+        document.getElementById('targetSat').addEventListener('change', function() {
+            const otherSatInput = document.getElementById('otherSatInput');
+            if (this.value === '') {
+                otherSatInput.style.display = 'block';
+            } else {
+                otherSatInput.style.display = 'none';
+                otherSatInput.value = '';
+            }
+        });
+
+        function calculateSATScore(studentSAT, targetSAT) {
+            const gap = studentSAT - targetSAT;
+            if (gap >= 100) return 100;
+            if (gap >= 50) return 85;
+            if (gap >= -49) return 70;
+            if (gap >= -150) return 55;
+            return 35;
+        }
+
+        function calculateSchoolScore(report) {
+            if (report >= 90) return 100;
+            if (report >= 80) return 85;
+            if (report >= 65) return 70;
+            if (report >= 50) return 55;
+            return 35;
+        }
+
+        function calculateIELTSScore(band) {
+            if (band >= 7.5) return 97.5;
+            if (band >= 7.0) return 87.5;
+            if (band >= 6.5) return 72.5;
+            if (band >= 6.0) return 57.5;
+            if (band >= 5.5) return 42.5;
+            return 27.5;
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const country = document.getElementById('country').value;
+            const studentName = document.getElementById('studentName').value;
+            const university = document.getElementById('university').value === 'Other' 
+                ? document.getElementById('otherUnivInput').value 
+                : document.getElementById('university').value;
+            
+            const studentSAT = parseInt(document.getElementById('satScore').value);
+            const targetSAT = document.getElementById('targetSat').value 
+                ? parseInt(document.getElementById('targetSat').value)
+                : parseInt(document.getElementById('otherSatInput').value);
+            
+            const schoolReport = parseInt(document.getElementById('schoolReport').value);
+            const ielts = parseFloat(document.getElementById('ielts').value);
+            const extracurricular = parseInt(document.getElementById('extracurricular').value);
+            const essay = parseInt(document.getElementById('essay').value);
+            const achievement = parseInt(document.getElementById('achievement').value);
+
+            const weights = countryWeights[country];
+            
+            const satScore = calculateSATScore(studentSAT, targetSAT);
+            const schoolScore = calculateSchoolScore(schoolReport);
+            const ieltsScore = calculateIELTSScore(ielts);
+
+            const totalScore = (
+                satScore * weights.sat +
+                schoolScore * weights.school +
+                extracurricular * weights.extra +
+                ieltsScore * weights.ielts +
+                essay * weights.essay +
+                achievement * weights.achievement
+            );
+
+            let category, percentage, categoryClass;
+            
+            if (totalScore >= 85) {
+                category = "High Chance";
+                percentage = "70-90%";
+                categoryClass = "high-chance";
+            } else if (totalScore >= 70) {
+                category = "Moderate Chance";
+                percentage = "40-60%";
+                categoryClass = "moderate-chance";
+            } else if (totalScore >= 55) {
+                category = "Low Chance";
+                percentage = "15-30%";
+                categoryClass = "low-chance";
+            } else {
+                category = "Very Low Chance";
+                percentage = "<10%";
+                categoryClass = "very-low-chance";
+            }
+
+            document.getElementById('scoreNumber').textContent = totalScore.toFixed(2);
+            document.getElementById('category').textContent = category;
+            document.getElementById('category').className = `category ${categoryClass}`;
+            document.getElementById('percentage').textContent = `Estimasi Peluang Lolos: ${percentage}`;
+
+            const suggestionsDiv = document.getElementById('suggestions');
+            
+            if (totalScore < 70) {
+                let suggestions = '<div class="suggestions"><h3>🎯 Rekomendasi untuk Meningkatkan Peluang:</h3><ul>';
+                
+                if (satScore < 70) {
+                    suggestions += '<li><strong>Retake SAT/Standardized Test</strong> - Score Anda masih di bawah target kompetitif</li>';
+                }
+                if (ieltsScore < 70) {
+                    suggestions += '<li><strong>Tingkatkan IELTS/TOEFL Score</strong> - Minimal target 7.0 untuk universitas top</li>';
+                }
+                if (essay < 80) {
+                    suggestions += '<li><strong>Perbaiki Essay/Motivation Letter</strong> - Tunjukkan keunikan dan research fit yang jelas</li>';
+                }
+                if (extracurricular < 85) {
+                    suggestions += '<li><strong>Tingkatkan Ekstrakurikuler</strong> - Cari kompetisi atau posisi kepemimpinan yang relevan</li>';
+                }
+                if (achievement < 80) {
+                    suggestions += '<li><strong>Raih Prestasi Lebih Tinggi</strong> - Ikut kompetisi nasional atau internasional</li>';
+                }
+                
+                suggestions += '<li><strong>Pertimbangkan Universitas Alternatif</strong> - Tambahkan pilihan universitas yang lebih realistis sebagai backup</li>';
+                suggestions += '</ul></div>';
+                
+                suggestionsDiv.innerHTML = suggestions;
+            } else {
+                suggestionsDiv.innerHTML = '<div style="background: rgba(102, 187, 106, 0.1); border-left: 4px solid #66bb6a; padding: 20px; border-radius: 8px;"><h3 style="color: #66bb6a;">✅ Profil Anda Sudah Kompetitif!</h3><p>Terus pertahankan performa dan pastikan semua dokumen aplikasi (essay, rekomendasi) berkualitas tinggi.</p></div>';
+            }
+
+            lastResult = {
+                studentName,
+                country,
+                university,
+                studentSAT,
+                targetSAT,
+                schoolReport,
+                ielts,
+                extracurricular,
+                essay,
+                achievement,
+                totalScore: totalScore.toFixed(2),
+                category,
+                percentage,
+                timestamp: new Date().toLocaleString('id-ID')
+            };
+
+            document.getElementById('result').classList.add('show');
+            document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        function exportToExcel() {
+            if (!lastResult) return;
+
+            const data = [{
+                'Timestamp': lastResult.timestamp,
+                'Nama Student': lastResult.studentName,
+                'Negara': lastResult.country,
+                'Universitas': lastResult.university,
+                'SAT Student': lastResult.studentSAT,
+                'SAT Target': lastResult.targetSAT,
+                'School Report': lastResult.schoolReport,
+                'IELTS': lastResult.ielts,
+                'Extracurricular Score': lastResult.extracurricular,
+                'Essay Score': lastResult.essay,
+                'Achievement Score': lastResult.achievement,
+                'Total Score': lastResult.totalScore,
+                'Category': lastResult.category,
+                'Peluang Lolos': lastResult.percentage
+            }];
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "ProfileMatch Result");
+
+            const fileName = `ProfileMatch_${lastResult.studentName.replace(/\s+/g, '_')}_${Date.now()}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+    </script>
+</body>
+</html>
